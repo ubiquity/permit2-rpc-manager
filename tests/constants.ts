@@ -1,4 +1,4 @@
-// Only include critical chains needed for Permit2
+// Only include live critical chains needed for Permit2. Blast (81457) shut down on 2026-11-04.
 export const CRITICAL_CHAINS = new Set([
   1, // Ethereum Mainnet
   10, // Optimism
@@ -9,7 +9,6 @@ export const CRITICAL_CHAINS = new Set([
   42161, // Arbitrum
   42220, // CELO
   43114, // Avalanche C-Chain
-  81457, // Blast
   7777777, // Zora
 ]);
 
