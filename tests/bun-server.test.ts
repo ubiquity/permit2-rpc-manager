@@ -1,4 +1,6 @@
 import { expect, test } from "bun:test";
+import rpcWhitelist from "../packages/permit2-rpc-server/rpc-whitelist.json" with { type: "json" };
+import { CRITICAL_CHAINS } from "./constants.ts";
 import { startBunServer } from "../packages/permit2-rpc-server/src/bun-server.ts";
 
 test("Bun listener serves assets, health, CORS and MCP without a Deno runtime", async () => {
@@ -12,8 +14,9 @@ test("Bun listener serves assets, health, CORS and MCP without a Deno runtime", 
       expect((await response.text()).length).toBeGreaterThan(0);
     }
     const health = await (await fetch(`${origin}/health`)).json();
-    expect(health.summary.totalChains).toBe(11);
-    expect(health.summary.totalRpcs).toBe(157);
+    expect(Object.keys(health.chains).map(Number).sort((a, b) => a - b)).toEqual([...CRITICAL_CHAINS].sort((a, b) => a - b));
+    expect(health.summary.totalChains).toBe(CRITICAL_CHAINS.size);
+    expect(health.summary.totalRpcs).toBe(Object.values(rpcWhitelist.rpcs).reduce((sum, endpoints) => sum + endpoints.length, 0));
     const response = await fetch(origin, {
       method: "POST",
       headers: { "content-type": "application/json" },
