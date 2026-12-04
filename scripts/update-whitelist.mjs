@@ -38,9 +38,13 @@ async function updateWhitelist() {
     // Support single chain processing via UPDATE_CHAIN env var
     const chainlistRpcsMap = {};
     const chainlistWssMap = {};
-    const chainsToProcess = process.env.UPDATE_CHAIN
-      ? chainlistData.filter((chain) => chain.chainId.toString() === process.env.UPDATE_CHAIN)
-      : chainlistData.filter((chain) => CRITICAL_CHAINS.has(chain.chainId));
+    const requestedChain = process.env.UPDATE_CHAIN;
+    const chainsToProcess = chainlistData.filter(
+      (chain) => CRITICAL_CHAINS.has(chain.chainId) && (!requestedChain || chain.chainId.toString() === requestedChain)
+    );
+    if (requestedChain && chainsToProcess.length === 0) {
+      throw new Error(`Chain ${requestedChain} is not an active critical chain in Chainlist.`);
+    }
 
     for (const chain of chainsToProcess) {
       console.log(`Processing chain ${chain.chainId}...`);

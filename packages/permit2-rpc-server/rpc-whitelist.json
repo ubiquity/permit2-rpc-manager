@@ -173,9 +173,6 @@
       "https://xrpc.cl/avalanche",
       "https://avalanche-rpc.blockreq.com/v1/rpc/public"
     ],
-    "81457": [
-      "https://blast.api.pocket.network"
-    ],
     "7777777": [
       "https://rpc.zora.energy",
       "https://zora.drpc.org"
@@ -241,9 +238,6 @@
       "wss://avalanche.drpc.org",
       "wss://avalanche-mainnet.gateway.tenderly.co",
       "wss://avalanche-rpc.blockreq.com/v1/rpc/public"
-    ],
-    "81457": [
-      "wss://blast.api.pocket.network"
     ],
     "7777777": [
       "wss://zora.drpc.org"
