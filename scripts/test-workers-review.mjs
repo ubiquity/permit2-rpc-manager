@@ -110,9 +110,10 @@ export default {async fetch(request){
         cold.map((result) => result.cache),
         [0, 0]
       );
+      // Cold requests probe each fixture endpoint, then spend one RPC fetch and one diagnostics binding call.
       check(
         cold.map((result) => result.total),
-        [34, 33]
+        [1, 56].map((chain) => whitelist.rpcs[chain].length + 2)
       );
       const warm = await Promise.all([rpc(mf, 1, call()), rpc(mf, 56, call())]);
       check(
