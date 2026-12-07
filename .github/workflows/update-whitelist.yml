@@ -13,24 +13,39 @@ on:
         type: boolean
         default: false
 
+concurrency:
+  group: update-whitelist-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   setup:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+          persist-credentials: false
 
       - name: Setup Bun
+        id: bun
         uses: oven-sh/setup-bun@v1
         with:
           bun-version: latest
 
+      - name: Cache Chainlist dependency downloads
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ runner.temp }}/chainlist-dependencies
+          key: chainlist-downloads-${{ runner.os }}-${{ runner.arch }}-${{ steps.bun.outputs.bun-version }}-${{ hashFiles('lib/chainlist/package.json', 'lib/chainlist/*lock*') }}
+
       - name: Install chainlist dependencies
         working-directory: lib/chainlist
         run: bun install
+        env:
+          BUN_INSTALL_CACHE_DIR: ${{ runner.temp }}/chainlist-dependencies
 
       - name: Create out directory
         run: mkdir -p lib/chainlist/out
@@ -41,6 +56,20 @@ jobs:
           bash ../../scripts/generate-chainlist-file.sh
           bun generate-json.js
 
+      - name: Upload Chainlist snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: chainlist-rpcs
+          path: lib/chainlist/out/rpcs.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Cache Bun downloads
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-downloads-${{ runner.os }}-${{ runner.arch }}-${{ steps.bun.outputs.bun-version }}-${{ hashFiles('bun.lock') }}
+
       - name: Install root dependencies
         run: bun install
 
@@ -48,11 +77,12 @@ jobs:
         id: set-matrix
         run: |
           CHAINS=$(node -e "console.log(JSON.stringify(Array.from(require('./tests/constants.ts').CRITICAL_CHAINS)))")
-          echo "matrix=${CHAINS}" >> $GITHUB_OUTPUT
+          echo "matrix=${CHAINS}" >> "$GITHUB_OUTPUT"
 
   update-and-test:
     needs: setup
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       matrix:
         chain: ${{ fromJson(needs.setup.outputs.matrix) }}
@@ -60,26 +90,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: recursive
+          persist-credentials: false
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v1
         with:
           bun-version: latest
 
-      - name: Install dependencies
-        run: bun install
-
-      - name: Install chainlist dependencies
-        working-directory: lib/chainlist
-        run: bun install
-
-      - name: Generate chainlist JSON
-        working-directory: lib/chainlist
-        run: |
-          mkdir -p out
-          bash ../../scripts/generate-chainlist-file.sh
-          bun generate-json.js
+      # The audit scripts import only built-in and repository modules.
+      - name: Download Chainlist snapshot
+        uses: actions/download-artifact@v4
+        with:
+          name: chainlist-rpcs
+          path: lib/chainlist/out
 
       - name: Update whitelist for chain ${{ matrix.chain }}
         run: |
@@ -131,14 +154,12 @@ jobs:
   finalize:
     needs: [update-and-test]
     runs-on: ubuntu-latest
-    if: always() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    timeout-minutes: 10
     permissions:
       contents: write # For git push
       actions: write # For repository dispatch
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
       - name: Create artifacts directory
         run: mkdir -p artifacts
@@ -153,9 +174,9 @@ jobs:
           echo "Full directory structure:"
           find artifacts -type f -ls
 
-          echo "\nArtifact contents:"
+          printf '\nArtifact contents:\n'
           for f in artifacts/whitelist-chain-*/rpc-whitelist.json; do
-            echo "\nFile: $f"
+            printf '\nFile: %s\n' "$f"
             cat "$f"
           done
 
@@ -178,7 +199,7 @@ jobs:
       - name: Check for changes
         id: check
         run: |
-          echo "changed=$(git diff --quiet packages/permit2-rpc-server/rpc-whitelist.json || echo 'true')" >> $GITHUB_OUTPUT
+          echo "changed=$(git diff --quiet packages/permit2-rpc-server/rpc-whitelist.json || echo 'true')" >> "$GITHUB_OUTPUT"
 
       - name: Commit and push changes
         if: steps.check.outputs.changed == 'true' || inputs.force_update

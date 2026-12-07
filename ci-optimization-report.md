@@ -4,7 +4,8 @@
 
 - [x] Read repository guidance, the four active workflows and their local dependencies. Inventory the baseline and check public Actions history.
 - [x] Gate Workers verification and isolate pull-request concurrency.
-- [ ] Reuse whitelist preparation, cache dependencies and bound release and audit jobs.
+- [x] Reuse whitelist preparation, cache dependencies and bound audit jobs.
+- [ ] Cache SDK release dependencies and bound the release job.
 - [ ] Validate all workflows and change scenarios, run the local checks and estimate savings.
 
 ## Baseline inventory
@@ -36,3 +37,9 @@ The baseline has no local composite actions. Whitelist maintenance is the larges
 | `packages/permit2-rpc-server/src/server.ts` | `changes` and full `check` run. `deploy` skips. | Full `check`, then `deploy` on success. |
 | `.github/workflows/workers-deploy.yml` | `changes` and full `check` run. `deploy` skips. | Full `check`, then `deploy` on success. |
 | Only `packages/permit2-rpc-client/src/client.ts` | `changes` runs. `check` and `deploy` skip. | No run. |
+
+## Weekly whitelist
+
+- `setup` still installs both dependency sets and runs the original Chainlist generator. It uploads `rpcs.json` once per run. All ten chain jobs consume that same fresh snapshot. The audit scripts use built-in and repository modules, so the chain jobs can use shallow checkouts without submodules or dependency installs.
+- The ten chain jobs still generate a chain-specific whitelist, enforce nonempty HTTP and WS lists, run the live checks and upload individual results. `finalize` starts after all chain jobs succeed and can use a shallow checkout without submodules. The merged whitelist, push condition and repository dispatch are handled by the existing steps.
+- The weekly schedule remains because Chainlist data and live provider availability change independently of Git. Manual dispatch remains available. Concurrency serializes runs on the same ref without interrupting an active push or audit. Setup caches dependency downloads using lockfile and Bun version keys.
