@@ -5,51 +5,117 @@ on:
     branches: [main]
     paths:
       - "packages/permit2-rpc-server/**"
+      - "!packages/permit2-rpc-server/README.md"
+      - "packages/*/package.json"
       - "scripts/test-workers.mjs"
       - "scripts/test-workers-review.mjs"
       - "scripts/test-workers-diagnostics.mjs"
       - "tests/bun-server.test.ts"
+      - "tests/constants.ts"
       - "package.json"
       - "bun.lock"
+      - "bunfig.toml"
+      - "tsconfig.json"
       - "wrangler.jsonc"
+      - ".gitattributes"
+      - ".gitignore"
+      - ".npmrc"
+      - ".node-version"
+      - ".nvmrc"
+      - ".tool-versions"
+      - ".github/actions/**"
       - ".github/workflows/workers-deploy.yml"
   pull_request:
-    paths:
-      - "packages/permit2-rpc-server/**"
-      - "scripts/test-workers.mjs"
-      - "scripts/test-workers-review.mjs"
-      - "scripts/test-workers-diagnostics.mjs"
-      - "tests/bun-server.test.ts"
-      - "package.json"
-      - "bun.lock"
-      - "wrangler.jsonc"
-      - ".github/workflows/workers-deploy.yml"
   workflow_dispatch:
   # Keep the existing whitelist bot event; it no longer releases legacy Deno.
   repository_dispatch:
     types: [trigger-deno-deploy]
 
 concurrency:
-  group: workers-candidate-${{ github.repository }}
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('workers-candidate-pr-{0}', github.event.pull_request.number) || format('workers-candidate-{0}', github.repository) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
+env:
+  BUN_VERSION: "1.4.0"
+  NODE_VERSION: "24.20.0"
+
 jobs:
-  check:
+  changes:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      workers: ${{ steps.diff.outputs.workers }}
     steps:
       - uses: actions/checkout@v6.0.3
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Detect changes that need server verification
+        id: diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          changed_paths="$RUNNER_TEMP/worker-changed-paths"
+          if ! git diff --name-only --no-renames -z "$BASE_SHA...$HEAD_SHA" > "$changed_paths"; then
+            echo "::warning::Could not determine PR changes; running server verification."
+            echo "workers=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          while IFS= read -r -d '' path; do
+            case "$path" in
+              README.md|AGENTS.md|ci-optimization-report.md|docs/*.md|tasks/*.md|\
+              packages/permit2-rpc-server/README.md|packages/permit2-rpc-client/README.md|\
+              packages/permit2-rpc-client/src/*|packages/permit2-rpc-client/tsconfig.json|\
+              .cspell.json|.prettierignore|.prettierrc|.npmignore|knip.json|\
+              deploy/ubiquity-rpc.service|lib/chainlist|lib/erpc|.gitmodules|\
+              scripts/generate-chainlist-file.sh|scripts/generate-chainlist-rpcs-fallback.mjs|\
+              scripts/update-whitelist.mjs|scripts/test-whitelist.mjs|scripts/merge-whitelists.mjs|\
+              tests/endpoint.ts|tests/url-utils.ts)
+                continue
+                ;;
+            esac
+            echo "workers=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          done < "$changed_paths"
+          echo "workers=false" >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.workers != 'false') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6.0.3
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: "1.4.0"
+          bun-version: ${{ env.BUN_VERSION }}
       - uses: actions/setup-node@v6
         with:
-          node-version: "24.20.0"
+          node-version: ${{ env.NODE_VERSION }}
       - uses: denoland/setup-deno@v2
+        id: deno
         with:
           deno-version: "v2.9.7"
+      - name: Cache Bun downloads
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-downloads-${{ runner.os }}-${{ runner.arch }}-${{ env.BUN_VERSION }}-${{ hashFiles('bun.lock') }}
+      - name: Cache Deno downloads
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ${{ runner.temp }}/deno-downloads/npm
+            ${{ runner.temp }}/deno-downloads/remote
+          key: deno-downloads-${{ runner.os }}-${{ runner.arch }}-${{ steps.deno.outputs.deno-version }}-${{ hashFiles('packages/permit2-rpc-server/deno.lock') }}
       - run: bun install --frozen-lockfile --ignore-scripts
       - run: bun run deploy:types && git diff --exit-code -- packages/permit2-rpc-server/src/worker-configuration.d.ts
         env:
@@ -57,6 +123,8 @@ jobs:
       - run: bun run check:worker
       - run: deno task build && deno task test && deno lint && deno fmt --check
         working-directory: packages/permit2-rpc-server
+        env:
+          DENO_DIR: ${{ runner.temp }}/deno-downloads
       - run: bun --no-env-file run test:bun
       - run: bun --no-env-file run test:workers
       - run: bun --no-env-file run deploy:dry-run
@@ -64,16 +132,24 @@ jobs:
           WRANGLER_LOG_PATH: ${{ runner.temp }}/wrangler-dry-run.log
   deploy:
     needs: check
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: ${{ !cancelled() && needs.check.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6.0.3
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: "1.4.0"
+          bun-version: ${{ env.BUN_VERSION }}
       - uses: actions/setup-node@v6
         with:
-          node-version: "24.20.0"
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Cache Bun downloads
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-downloads-${{ runner.os }}-${{ runner.arch }}-${{ env.BUN_VERSION }}-${{ hashFiles('bun.lock') }}
       - run: bun install --frozen-lockfile --ignore-scripts
       - run: bunx --no-install wrangler deploy
         env:

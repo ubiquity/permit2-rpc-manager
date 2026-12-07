@@ -3,7 +3,7 @@
 ## Restart checklist
 
 - [x] Read repository guidance, the four active workflows and their local dependencies. Inventory the baseline and check public Actions history.
-- [ ] Gate Workers verification and isolate pull-request concurrency.
+- [x] Gate Workers verification and isolate pull-request concurrency.
 - [ ] Reuse whitelist preparation, cache dependencies and bound release and audit jobs.
 - [ ] Validate all workflows and change scenarios, run the local checks and estimate savings.
 
@@ -22,3 +22,17 @@ The baseline is `main` at `1fca168`. The unauthenticated Actions runs endpoint r
 | `workers-deploy.yml` | Same, with deployment restricted to non-PR events on main | `deploy` on `ubuntu-latest` | Reinstall and deploy the Workers candidate after verification | 1–3 additional minutes |
 
 The baseline has no local composite actions. Whitelist maintenance is the largest recurring cost because each chain repeats setup before probing a distinct set of external endpoints. Workers is the sole PR workflow, and its workflow-level path filter currently omits all checks on unrelated PRs. Baseline `actionlint` 1.7.12 reported four ShellCheck findings in the whitelist workflow.
+
+## Workers verification and deployment
+
+- Every PR starts the `changes` job, including draft PRs. It compares the PR head to its merge base with the event's base SHA. It uses full history and includes both paths in a move and paths deleted by the PR. An unavailable diff triggers the full check.
+- The `check` job skips only when every path falls in the explicit list of documentation, client source/configuration, and independent maintenance files in the detector. Changes to the Workers workflow, other workflows, Actions code, shared workspaces/configuration, the whitelist, the Bun listener's chain constants, and unknown paths run the full check. Client package manifests still trigger verification because they participate in the root Bun workspace.
+- Deno, Bun and workerd integration share server code, static assets, configuration and whitelist fixtures. There is no reliable file-to-test mapping for them, so relevant PRs and eligible main pushes run the complete existing gate. Main keeps a Workers-input path filter, with the shared workspace and configuration inputs added. Manual dispatch and the whitelist event still run the check. A successful check and the existing non-PR main ref condition are required for `deploy`.
+- A newer run of the same PR cancels the previous one. Deployment events keep the existing repository-wide group with cancellation disabled. `check` and `deploy` use shallow checkouts and restore Bun downloads by lockfile and tool version. `check` also caches Deno downloads by the Deno lockfile and version. Install, compilation, generated file diff, tests, lint, format check and dry-run execute normally on a cache hit.
+
+| Example changes | PR jobs | Main push jobs |
+| --- | --- | --- |
+| Only `docs/DECISIONS.md` | `changes` runs. `check` and `deploy` skip. | No run. |
+| `packages/permit2-rpc-server/src/server.ts` | `changes` and full `check` run. `deploy` skips. | Full `check`, then `deploy` on success. |
+| `.github/workflows/workers-deploy.yml` | `changes` and full `check` run. `deploy` skips. | Full `check`, then `deploy` on success. |
+| Only `packages/permit2-rpc-client/src/client.ts` | `changes` runs. `check` and `deploy` skip. | No run. |
