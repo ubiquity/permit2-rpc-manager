@@ -5,20 +5,34 @@ on:
     tags:
       - "client-v*.*.*" # Trigger on tags like client-v0.1.0, client-v1.2.3
 
+concurrency:
+  group: publish-client-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   publish:
     name: Build and Publish Client SDK
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read # Needed to checkout the repository
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Bun
+        id: bun
         uses: oven-sh/setup-bun@v2
         # No with: bun-version needed, uses latest by default
+
+      - name: Cache Bun downloads
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-downloads-${{ runner.os }}-${{ runner.arch }}-${{ steps.bun.outputs.bun-version }}-${{ hashFiles('bun.lock') }}
 
       - name: Install Root Dependencies (if any needed for build tools)
         run: bun install --frozen-lockfile # Use frozen lockfile for CI
