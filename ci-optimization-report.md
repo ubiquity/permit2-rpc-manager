@@ -6,7 +6,7 @@
 - [x] Gate Workers verification and isolate pull-request concurrency.
 - [x] Reuse whitelist preparation, cache dependencies and bound audit jobs.
 - [x] Cache SDK release dependencies and bound the release job.
-- [ ] Validate all workflows and change scenarios, run the local checks and estimate savings.
+- [x] Validate all workflows and change scenarios, run the local checks and estimate savings.
 
 ## Baseline inventory
 
@@ -37,6 +37,7 @@ The baseline has no local composite actions. Whitelist maintenance is the larges
 | `packages/permit2-rpc-server/src/server.ts` | `changes` and full `check` run. `deploy` skips. | Full `check`, then `deploy` on success. |
 | `.github/workflows/workers-deploy.yml` | `changes` and full `check` run. `deploy` skips. | Full `check`, then `deploy` on success. |
 | Only `packages/permit2-rpc-client/src/client.ts` | `changes` runs. `check` and `deploy` skip. | No run. |
+| Only `packages/permit2-rpc-server/README.md` | `changes` runs. `check` and `deploy` skip. | No run. |
 
 ## Weekly whitelist
 
@@ -47,5 +48,22 @@ The baseline has no local composite actions. Whitelist maintenance is the larges
 ## Releases and timeouts
 
 - The SDK still builds and publishes on matching version tags with the original release command and package files. Its Bun download cache uses the workspace lockfile and Bun version. Concurrency is per tag with cancellation disabled, so distinct releases have separate groups.
-- Deno recovery remains manual and non-cancelling. Its pinned reusable job already declares a 360-minute timeout. GitHub does not accept a caller-side `timeout-minutes` on a reusable workflow job.
+- Deno recovery remains manual and non-cancelling. Its pinned reusable job declares a 360-minute timeout. GitHub requires the called workflow to set that timeout.
 - Local jobs have timeouts of 5 minutes for the change detector, 10 minutes for Workers verification, Workers deployment, SDK publication and whitelist finalization, 15 minutes for whitelist preparation and 20 minutes per live chain. These budgets include checkout, setup and network headroom.
+
+## Validation
+
+| Check | Result |
+| --- | --- |
+| `actionlint -color=false .github/workflows/*.yml` | Official actionlint 1.7.12 with ShellCheck exited 0 with empty output. PyYAML parsed all four workflows. A baseline comparison confirmed every existing job and check name and action SHA pin. |
+| Workers PR detector | The workflow's shell step passed 14 cases in temporary Git repositories. Covered docs and client-only changes, server source, workflow, workspace manifest, lockfile, shared fixture, audit-only and unknown paths, a pathname with a newline, 321 changed files, deletion, a move out of server source, and fallback for a missing SHA. The base branch contained a separate server change to exercise merge-base comparison. |
+| Bun 1.4.0 and Node 24.20.0 | Frozen install, `bun run deploy:types` with a clean generated-file diff, `bun run check:worker`, `bun --no-env-file run test:bun` (2 tests), `bun --no-env-file run test:workers` (128, 97 and 388 assertions), and `bun --no-env-file run deploy:dry-run` passed. |
+| Deno 2.9.7 | Local install, `deno task build`, `deno task test` (168 tests), `deno lint` and `deno fmt --check` passed. |
+| Whitelist | Pinned submodule checkout, root and Chainlist installs, the original live Chainlist generation and ten-chain matrix command passed. The generated snapshot contained all ten critical chains. All ten shard update, validation, probe and merge paths passed using local HTTP and WS fixtures and a copied snapshot. A separate Base run passed with the live snapshot and public providers. The shard and merge checks ran without installed dependencies or checked-out submodules. |
+| Client SDK | Both frozen installs, `bun run build` and the `prepublishOnly` build passed in a temporary checkout. Verification used local build and dry-run commands for delivery. |
+
+## Estimated runner-minute savings
+
+- **Typical PR.** A server PR uses an estimated 0–1 additional billed minute compared with the baseline. The complete check still runs and the detector adds one short job. A docs-only or client-source PR previously excluded by the workflow filter adds about one minute for its first CI result. A PR changing only the server README saves roughly one billed minute because that path previously triggered the full check. Cache hits and cancellation of superseded PR runs may reduce usage further.
+- **Typical month.** The weekly audit saves an estimated **2 runner minutes per run**, or about **9 minutes per month** at 4.33 runs. Local measurements were 5.1 seconds for the shallow submodule checkout, 4.1 seconds for the cold workspace install, and 3.0 seconds for Chainlist install and generation. Each of ten shards avoids that preparation and downloads a roughly 2 MB snapshot instead. Finalization avoids another submodule checkout. At one to two PRs per month, the estimated net savings are **7–9 runner minutes per month** before accounting for cancellation, cache wins and per-job rounding. This is an estimate from local measurements and recent Git history because hosted duration data was unavailable.
+- **Owner actions.** Existing check names, secrets and repository settings require no updates.
