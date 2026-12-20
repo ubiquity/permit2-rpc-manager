@@ -9,22 +9,19 @@
       "https://uk.rpc.blxrbdn.com",
       "https://singapore.rpc.blxrbdn.com",
       "https://eth.rpc.blxrbdn.com",
-      "https://eth-mainnet.public.blastapi.io",
+      "https://cloudflare-eth.com",
       "https://ethereum-public.nodies.app",
       "https://ethereum.public.blockpi.network/v1/rpc/public",
-      "https://eth-mainnet.g.alchemy.com/v2/demo",
-      "https://eth.meowrpc.com",
       "https://eth.drpc.org",
       "https://mainnet.gateway.tenderly.co",
-      "https://virtual.mainnet.rpc.tenderly.co/5804dcf7-70e6-4988-b2b0-3672193e0c91",
       "https://gateway.tenderly.co/public/mainnet",
       "https://api.zan.top/eth-mainnet",
+      "https://eth.merkle.io",
       "https://ethereum-mainnet.gateway.tatum.io",
       "https://public-eth.nownodes.io",
       "https://eth.blockrazor.xyz",
       "https://ethereum-json-rpc.stakely.io",
       "https://eth.api.pocket.network",
-      "https://api-ethereum-mainnet-reth.n.dwellir.com/2ccf18bf-2916-4198-8856-42172854353c",
       "https://rpc.fullsend.to",
       "https://rpc.flashbots.net/fast",
       "https://rpc.mevblocker.io/fast",
@@ -71,6 +68,7 @@
       "https://bsc-mainnet.nodereal.io/v1/64a9df0874fb4a93b9d0a3849de012d3",
       "https://binance.nodereal.io",
       "https://bsc.rpc.blxrbdn.com",
+      "https://bnb.api.onfinality.io/public",
       "https://bsc-rpc.publicnode.com",
       "https://bsc-mainnet.public.blastapi.io",
       "https://bsc.meowrpc.com",
@@ -81,7 +79,6 @@
       "https://bsc.blockrazor.xyz",
       "https://bsc.api.pocket.network",
       "https://public-bsc-mainnet.fastnode.io",
-      "https://api-bsc-mainnet-full.n.dwellir.com/2ccf18bf-2916-4198-8856-42172854353c",
       "https://xrpc.cl/bsc",
       "https://bsc-rpc.blockreq.com/v1/rpc/public",
       "https://api.blockvectra.com/v1/bsc_mainnet/public",
@@ -115,6 +112,7 @@
     ],
     "8453": [
       "https://mainnet.base.org",
+      "https://li-fi-base.intustechno.workers.dev/rpc",
       "https://base.public.blockpi.network/v1/rpc/public",
       "https://base-public.nodies.app",
       "https://base.meowrpc.com",
@@ -123,10 +121,10 @@
       "https://gateway.tenderly.co/public/base",
       "https://base-rpc.publicnode.com",
       "https://base.drpc.org",
-      "https://base.api.onfinality.io/public",
       "https://base-mainnet.gateway.tatum.io",
       "https://api.zan.top/base-mainnet",
       "https://base.api.pocket.network",
+      "https://base.rpc.blxrbdn.com",
       "https://api-base-mainnet-archive.n.dwellir.com/2ccf18bf-2916-4198-8856-42172854353c",
       "https://rpc.baseazul.dev",
       "https://xrpc.cl/base",
@@ -147,7 +145,6 @@
       "https://arb-one-mainnet.gateway.tatum.io",
       "https://arb-one.api.pocket.network",
       "https://public-arb-mainnet.fastnode.io",
-      "https://api-arbitrum-mainnet-archive.n.dwellir.com/2ccf18bf-2916-4198-8856-42172854353c",
       "https://xrpc.cl/arbitrum",
       "https://arbitrum-one-rpc.blockreq.com/v1/rpc/public",
       "https://api.blockvectra.com/v1/arb_mainnet/public",
@@ -184,21 +181,23 @@
   "wss": {
     "1": [
       "wss://ethereum-rpc.publicnode.com",
-      "wss://eth.drpc.org"
+      "wss://eth.drpc.org",
+      "wss://ethereum-rpc.blockreq.com/v1/rpc/public",
+      "wss://eth-mainnet.g.alchemy.com/v2/demo"
     ],
     "10": [
       "wss://optimism-rpc.publicnode.com",
       "wss://optimism.gateway.tenderly.co",
       "wss://optimism.drpc.org",
-      "wss://gateway.tenderly.co/public/optimism",
-      "wss://api-optimism-mainnet-archive.n.dwellir.com/2ccf18bf-2916-4198-8856-42172854353c",
-      "wss://optimism-rpc.blockreq.com/v1/rpc/public"
+      "wss://optimism-rpc.blockreq.com/v1/rpc/public",
+      "wss://opt-mainnet.g.alchemy.com/v2/demo",
+      "wss://gateway.tenderly.co/public/optimism"
     ],
     "56": [
       "wss://bsc-rpc.publicnode.com",
       "wss://bsc.drpc.org",
-      "wss://api-bsc-mainnet-full.n.dwellir.com/2ccf18bf-2916-4198-8856-42172854353c",
-      "wss://bsc-rpc.blockreq.com/v1/rpc/public"
+      "wss://bsc-rpc.blockreq.com/v1/rpc/public",
+      "wss://api-bsc-mainnet-full.n.dwellir.com/2ccf18bf-2916-4198-8856-42172854353c"
     ],
     "100": [
       "wss://gnosis-rpc.publicnode.com",
@@ -210,41 +209,38 @@
       "wss://polygon-bor-rpc.publicnode.com",
       "wss://polygon.drpc.org",
       "wss://polygon.gateway.tenderly.co",
+      "wss://polygon-bor-rpc.blockreq.com/v1/rpc/public",
       "wss://rpc-mainnet.matic.quiknode.pro",
       "wss://gateway.tenderly.co/public/polygon",
-      "wss://api-polygon-mainnet-full.n.dwellir.com/2ccf18bf-2916-4198-8856-42172854353c",
-      "wss://polygon-bor-rpc.blockreq.com/v1/rpc/public"
+      "wss://api-polygon-mainnet-full.n.dwellir.com/2ccf18bf-2916-4198-8856-42172854353c"
     ],
     "8453": [
       "wss://base-rpc.publicnode.com",
       "wss://base.gateway.tenderly.co",
+      "wss://base-rpc.blockreq.com/v1/rpc/public",
       "wss://gateway.tenderly.co/public/base",
       "wss://base.drpc.org",
-      "wss://api-base-mainnet-archive.n.dwellir.com/2ccf18bf-2916-4198-8856-42172854353c",
-      "wss://base-rpc.blockreq.com/v1/rpc/public"
+      "wss://api-base-mainnet-archive.n.dwellir.com/2ccf18bf-2916-4198-8856-42172854353c"
     ],
     "42161": [
       "wss://arbitrum-one-rpc.publicnode.com",
       "wss://arbitrum.drpc.org",
-      "wss://arb-mainnet.g.alchemy.com/v2/demo",
+      "wss://arbitrum-one-rpc.blockreq.com/v1/rpc/public",
       "wss://arbitrum.gateway.tenderly.co",
-      "wss://api-arbitrum-mainnet-archive.n.dwellir.com/2ccf18bf-2916-4198-8856-42172854353c",
-      "wss://arbitrum-one-rpc.blockreq.com/v1/rpc/public"
+      "wss://api-arbitrum-mainnet-archive.n.dwellir.com/2ccf18bf-2916-4198-8856-42172854353c"
     ],
     "42220": [
-      "wss://celo.drpc.org",
       "wss://forno.celo.org/ws",
       "wss://api-celo-mainnet-archive.n.dwellir.com/2ccf18bf-2916-4198-8856-42172854353c"
     ],
     "43114": [
       "wss://avalanche-c-chain-rpc.publicnode.com",
       "wss://avalanche.drpc.org",
-      "wss://avalanche-mainnet.gateway.tenderly.co",
-      "wss://avalanche-rpc.blockreq.com/v1/rpc/public"
+      "wss://avalanche-rpc.blockreq.com/v1/rpc/public",
+      "wss://avalanche-mainnet.gateway.tenderly.co"
     ],
     "7777777": [
-      "wss://zora.drpc.org",
-      "wss://api-zora-mainnet.n.dwellir.com/2ccf18bf-2916-4198-8856-42172854353c"
+      "wss://zora.drpc.org"
     ]
   }
 }
