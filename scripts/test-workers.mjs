@@ -24,6 +24,8 @@ try {
   const script = await readFile(`${artifact}/worker.mjs`, "utf8");
   const prefix = JSON.parse((await readFile("packages/permit2-rpc-server/src/fixtures/permit2-bytecode.ts", "utf8")).match(/export default (".*");/)[1]);
   const whitelist = JSON.parse(await readFile("packages/permit2-rpc-server/rpc-whitelist.json", "utf8"));
+  // Cold WebSocket selection probes every chain-1 WSS candidate, then opens one ranked connection.
+  const expectedWsUpgrades = whitelist.wss["1"].length + 1;
   const aggregateResult = encodeFunctionResult({
     abi: [
       {
@@ -288,7 +290,7 @@ export default { async fetch(request,env,ctx) {
             : new Uint8Array(await payload.arrayBuffer());
       check([...bytes], [1, 2, 3]);
       const native = await metrics(mf);
-      check(native.upgrades, 3);
+      check(native.upgrades, expectedWsUpgrades);
       console.log(
         JSON.stringify({ runtime: "workerd", scenario: "websocket-ranked-fallback-queue-subscription-binary", externalUpgrades: native.upgrades, assertions })
       );
@@ -323,7 +325,7 @@ export default { async fetch(request,env,ctx) {
       const elapsedMs = Date.now() - started;
       assert.ok(elapsedMs >= 4500 && elapsedMs < 9000, `Expected 5000ms handshake timeout and ranked fallback, completed at ${elapsedMs}ms`);
       assertions++;
-      check((await metrics(mf)).upgrades, 3);
+      check((await metrics(mf)).upgrades, expectedWsUpgrades);
       console.log(
         JSON.stringify({ runtime: "workerd", scenario: "stalled-websocket-handshake-times-out-and-ranked-fallback-succeeds", elapsedMs, assertions })
       );
